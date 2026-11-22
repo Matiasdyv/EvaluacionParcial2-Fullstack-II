@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Badge, Button, Card, Col, Row } from 'react-bootstrap'
-import { actualizarCita, obtenerCitas } from '../data/db'
+import { useAuth } from '../context/auth'
+import { cancelarCita, confirmarCita, obtenerMisCitas } from '../data/db'
+import { useDatos } from '../hooks/useDatos'
 
 // Color de la etiqueta según el estado de la cita.
 const COLOR_ESTADO = {
@@ -18,12 +20,35 @@ const formatearFecha = (fecha) => fecha.split('-').reverse().join('/')
 const porFechaYHora = (a, b) =>
   `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
 
+// Las citas son del paciente que inició sesión; sin sesión se le pide ingresar.
 function MisCitas() {
-  const [citas, setCitas] = useState(() => obtenerCitas())
+  const { usuario } = useAuth()
 
-  const cambiarEstado = (id, estado) => {
-    actualizarCita(id, { estado })
-    setCitas(obtenerCitas())
+  if (!usuario) {
+    return (
+      <section>
+        <h1>Mis citas</h1>
+        <Alert variant="info">
+          Para ver tus citas debes{' '}
+          <Alert.Link as={Link} to="/login">iniciar sesión</Alert.Link>.
+        </Alert>
+      </section>
+    )
+  }
+
+  return <ListaCitas />
+}
+
+function ListaCitas() {
+  const { datos: citas, cargando, error, recargar } = useDatos(obtenerMisCitas, [])
+  const [errorAccion, setErrorAccion] = useState('')
+
+  // accion = confirmarCita o cancelarCita; después se vuelven a pedir las citas al servidor.
+  const cambiarEstado = async (accion, id) => {
+    setErrorAccion('')
+    const resultado = await accion(id)
+    if (!resultado.ok) setErrorAccion(resultado.error)
+    await recargar()
   }
 
   const porConfirmar = citas.filter((c) => c.estado === 'Solicitada').sort(porFechaYHora)
@@ -51,11 +76,11 @@ function MisCitas() {
           {(cita.estado === 'Solicitada' || cita.estado === 'Confirmada') && (
             <div className="mt-auto d-flex gap-2">
               {cita.estado === 'Solicitada' && (
-                <Button variant="success" onClick={() => cambiarEstado(cita.id, 'Confirmada')}>
+                <Button variant="success" onClick={() => cambiarEstado(confirmarCita, cita.id)}>
                   Confirmar
                 </Button>
               )}
-              <Button variant="outline-danger" onClick={() => cambiarEstado(cita.id, 'Cancelada')}>
+              <Button variant="outline-danger" onClick={() => cambiarEstado(cancelarCita, cita.id)}>
                 Cancelar
               </Button>
             </div>
@@ -70,7 +95,11 @@ function MisCitas() {
       <h1>Mis citas</h1>
       <p>Revisa tus citas, confírmalas o cancélalas.</p>
 
-      {citas.length === 0 && (
+      {error && <Alert variant="danger">{error}</Alert>}
+      {errorAccion && <Alert variant="danger">{errorAccion}</Alert>}
+      {cargando && <p className="text-muted">Cargando tus citas...</p>}
+
+      {!cargando && !error && citas.length === 0 && (
         <Alert variant="info">
           Todavía no tienes citas.{' '}
           <Alert.Link as={Link} to="/agendar">Agenda tu primera cita</Alert.Link>

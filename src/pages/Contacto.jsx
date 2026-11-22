@@ -43,6 +43,8 @@ function Contacto() {
   const [tocados, setTocados] = useState({})
   const [intentoEnvio, setIntentoEnvio] = useState(false)
   const [enviado, setEnviado] = useState(null)
+  const [enviando, setEnviando] = useState(false)
+  const [errorEnvio, setErrorEnvio] = useState('')
 
   // Se recalcula en cada render: los errores se corrigen solos mientras el usuario escribe.
   const errores = validar(valores)
@@ -53,22 +55,27 @@ function Contacto() {
   const cambiar = (e) => setValores({ ...valores, [e.target.name]: e.target.value })
   const marcarTocado = (e) => setTocados({ ...tocados, [e.target.name]: true })
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault()
+    setErrorEnvio('')
     setIntentoEnvio(true)
     if (Object.keys(errores).length > 0) return
 
-    const mensaje = crearMensaje({
-      fecha: new Date().toLocaleDateString('en-GB'),
+    setEnviando(true)
+    const resultado = await crearMensaje({
       paciente: valores.nombre.trim(),
-      medico: '—',
-      especialidad: '—',
       motivo: valores.mensaje.trim(),
       email: valores.email.trim(),
       telefono: valores.telefono.trim(),
       asunto: ASUNTOS[valores.asunto],
     })
-    setEnviado(mensaje)
+    setEnviando(false)
+
+    if (!resultado.ok) {
+      setErrorEnvio(resultado.error)
+      return
+    }
+    setEnviado(resultado.mensaje)
   }
 
   const enviarOtro = () => {
@@ -98,6 +105,7 @@ function Contacto() {
             </>
           ) : (
             <Form noValidate onSubmit={manejarEnvio}>
+              {errorEnvio && <Alert variant="danger">{errorEnvio}</Alert>}
               <Form.Group className="mb-3" controlId="nombre">
                 <Form.Label>Nombre completo</Form.Label>
                 <Form.Control
@@ -175,7 +183,7 @@ function Contacto() {
                 <Form.Control.Feedback type="invalid">{errorVisible('mensaje')}</Form.Control.Feedback>
               </Form.Group>
 
-              <Button type="submit" size="lg">Enviar mensaje</Button>
+              <Button type="submit" size="lg" disabled={enviando}>Enviar mensaje</Button>
             </Form>
           )}
         </Col>

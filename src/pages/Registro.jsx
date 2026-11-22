@@ -98,13 +98,13 @@ function Registro() {
     error: errorVisible(campo),
   })
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault()
     setErrorRegistro('')
     setIntentoEnvio(true)
     if (Object.keys(errores).length > 0) return
 
-    const resultado = registrarUsuario({
+    const resultado = await registrarUsuario({
       nombre: valores.nombre.trim(),
       apellidoPaterno: valores.apellidoPaterno.trim(),
       apellidoMaterno: valores.apellidoMaterno.trim(),

@@ -1,10 +1,10 @@
-import { useState } from 'react'
-import { Card, Col, ListGroup, Ratio, Row } from 'react-bootstrap'
+import { Alert, Card, Col, ListGroup, Ratio, Row } from 'react-bootstrap'
 import { obtenerMedicos } from '../data/db'
+import { useDatos } from '../hooks/useDatos'
 
 function Nosotros() {
   // El equipo se lee de la base de datos: si se agrega un médico, aparece aquí solo.
-  const [medicos] = useState(() => obtenerMedicos())
+  const { datos: medicos, error } = useDatos(obtenerMedicos, [])
 
   return (
     <section>
@@ -72,6 +72,7 @@ function Nosotros() {
             Contamos con un equipo profesional de 25 especialistas distribuidos en las
             principales áreas de la medicina:
           </Card.Text>
+          {error && <Alert variant="danger">{error}</Alert>}
           <ListGroup as="ul" variant="flush">
             {medicos.map((m) => (
               <ListGroup.Item as="li" key={m.id}>

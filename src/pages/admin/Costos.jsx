@@ -1,34 +1,41 @@
 import { useState } from 'react'
 import { Alert, Button, Col, Form, InputGroup, ListGroup, Row } from 'react-bootstrap'
 import { actualizarMedico, obtenerMedicos } from '../../data/db'
+import { useDatos } from '../../hooks/useDatos'
 import { formatearPesos } from '../../utils/formato'
 import { validarPrecio } from '../../utils/validacionesAdmin'
 
 function Costos() {
-  const [medicos, setMedicos] = useState(() => obtenerMedicos())
-  // Lo que el administrador escribe en cada fila (texto), indexado por id del médico.
-  const [valores, setValores] = useState(() =>
-    Object.fromEntries(medicos.map((m) => [m.id, m.precio === undefined ? '' : String(m.precio)]))
-  )
+  const { datos: medicos, error: errorCarga, recargar } = useDatos(obtenerMedicos, [])
+  // Lo que el administrador escribió en cada fila (texto), indexado por id del médico.
+  // Mientras no escriba nada, la fila muestra el valor guardado.
+  const [editados, setEditados] = useState({})
   const [errores, setErrores] = useState({})
   const [aviso, setAviso] = useState('')
 
+  const textoDe = (m) => editados[m.id] ?? (m.precio === undefined ? '' : String(m.precio))
+
   const cambiar = (id, texto) => {
-    setValores({ ...valores, [id]: texto })
+    setEditados({ ...editados, [id]: texto })
     setErrores({ ...errores, [id]: '' })
     setAviso('')
   }
 
-  const guardar = (medico) => {
-    const error = validarPrecio(valores[medico.id])
+  const guardar = async (medico) => {
+    const error = validarPrecio(textoDe(medico))
     if (error) {
       setErrores({ ...errores, [medico.id]: error })
       setAviso('')
       return
     }
-    const precio = Number(valores[medico.id])
-    actualizarMedico(medico.id, { precio })
-    setMedicos(obtenerMedicos())
+    const precio = Number(textoDe(medico))
+    const resultado = await actualizarMedico(medico.id, { precio })
+    if (!resultado.ok) {
+      setErrores({ ...errores, [medico.id]: resultado.error })
+      setAviso('')
+      return
+    }
+    await recargar()
     setAviso(`Valor de ${medico.nombre} actualizado a ${formatearPesos(precio)}.`)
   }
 
@@ -40,6 +47,7 @@ function Costos() {
         catálogo de la página de inicio.
       </p>
 
+      {errorCarga && <Alert variant="danger">{errorCarga}</Alert>}
       {aviso && <Alert variant="success" role="status">{aviso}</Alert>}
 
       <ListGroup as="ul" variant="flush">
@@ -61,7 +69,7 @@ function Costos() {
                     inputMode="numeric"
                     aria-label={`Nuevo valor para ${m.nombre}`}
                     placeholder="Nuevo valor. Ej: 25000"
-                    value={valores[m.id]}
+                    value={textoDe(m)}
                     onChange={(e) => cambiar(m.id, e.target.value)}
                     isInvalid={!!errores[m.id]}
                   />

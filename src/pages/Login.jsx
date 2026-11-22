@@ -13,7 +13,7 @@ function Login() {
   const [errores, setErrores] = useState({})
   const [errorLogin, setErrorLogin] = useState('')
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault()
     setErrorLogin('')
 
@@ -25,7 +25,7 @@ function Login() {
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) return
 
-    const resultado = login(normalizarRut(rut), password)
+    const resultado = await login(normalizarRut(rut), password)
     if (!resultado.ok) {
       setErrorLogin(resultado.error)
       return

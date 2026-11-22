@@ -23,13 +23,13 @@ function LoginAdmin() {
   const cambiar = (e) => setValores({ ...valores, [e.target.name]: e.target.value })
   const marcarTocado = (e) => setTocados({ ...tocados, [e.target.name]: true })
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault()
     setErrorLogin('')
     setIntentoEnvio(true)
     if (Object.keys(errores).length > 0) return
 
-    const resultado = loginAdmin(valores.correo, valores.password)
+    const resultado = await loginAdmin(valores.correo, valores.password)
     if (!resultado.ok) {
       setErrorLogin(resultado.error)
       return

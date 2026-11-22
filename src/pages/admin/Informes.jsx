@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap'
 import { ESTADOS_CITA, obtenerCitas, obtenerMedicos } from '../../data/db'
+import { useDatos } from '../../hooks/useDatos'
 import { formatearFecha, formatearPesos } from '../../utils/formato'
 import {
   construirCsv,
@@ -20,9 +21,17 @@ const COLOR_ESTADO = {
 
 const porFechaYHora = (a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`)
 
+const VACIO = { citas: [], medicos: [] }
+
+// Pide al servidor las citas y los médicos (para calcular ingresos) en paralelo.
+const cargarInforme = async () => {
+  const [citas, medicos] = await Promise.all([obtenerCitas(), obtenerMedicos()])
+  return { citas, medicos }
+}
+
 function Informes() {
-  const [citas] = useState(() => obtenerCitas())
-  const [medicos] = useState(() => obtenerMedicos())
+  const { datos, cargando, error } = useDatos(cargarInforme, VACIO)
+  const { citas, medicos } = datos
   const [filtros, setFiltros] = useState({ estado: '', especialidad: '', desde: '', hasta: '' })
 
   const especialidades = [...new Set(medicos.map((m) => m.especialidad))]
@@ -48,6 +57,8 @@ function Informes() {
     <div>
       <h1>Generar informes</h1>
       <p>Revisa las citas del centro, filtra por estado, especialidad o fecha, y descarga el informe.</p>
+
+      {error && <Alert variant="danger">{error}</Alert>}
 
       <Row className="mb-3">
         <Col sm={6} lg={3} className="mb-2">
@@ -179,7 +190,8 @@ function Informes() {
           ))}
         </tbody>
       </Table>
-      {filtradas.length === 0 && <p className="text-muted">No hay citas con esos filtros.</p>}
+      {cargando && <p className="text-muted">Cargando citas...</p>}
+      {!cargando && !error && filtradas.length === 0 && <p className="text-muted">No hay citas con esos filtros.</p>}
     </div>
   )
 }

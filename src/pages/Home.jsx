@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Row, Col, Form } from 'react-bootstrap'
+import { Row, Col, Form, Alert } from 'react-bootstrap'
 import MedicoCard from '../components/MedicoCard'
 import { obtenerMedicos } from '../data/db'
+import { useDatos } from '../hooks/useDatos'
 import { useNavigate } from 'react-router-dom'
 
 function Home() {
   const navigate = useNavigate()
-  const [medicos] = useState(() => obtenerMedicos())
+  const { datos: medicos, cargando, error } = useDatos(obtenerMedicos, [])
   const [busqueda, setBusqueda] = useState('')
 
   const filtrados = medicos.filter((m) =>
@@ -33,6 +34,9 @@ function Home() {
         className="mb-4"
       />
 
+      {error && <Alert variant="danger">{error}</Alert>}
+      {cargando && <p className="text-muted">Cargando médicos...</p>}
+
       <Row>
         {filtrados.map((medico) => (
           <Col xs={12} md={6} lg={4} key={medico.id} className="mb-4">
@@ -41,7 +45,7 @@ function Home() {
         ))}
       </Row>
 
-      {filtrados.length === 0 && (
+      {!cargando && !error && filtrados.length === 0 && (
         <p className="text-muted">No se encontraron médicos.</p>
       )}
     </section>

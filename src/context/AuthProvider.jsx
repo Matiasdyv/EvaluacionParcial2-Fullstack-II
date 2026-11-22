@@ -7,8 +7,8 @@ export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(() => obtenerUsuarioActual())
   const [admin, setAdmin] = useState(() => obtenerAdminActual())
 
-  const login = (rut, password) => {
-    const resultado = iniciarSesion(rut, password)
+  const login = async (rut, password) => {
+    const resultado = await iniciarSesion(rut, password)
     if (resultado.ok) setUsuario(resultado.usuario)
     return resultado
   }
@@ -18,8 +18,8 @@ export function AuthProvider({ children }) {
     setUsuario(null)
   }
 
-  const loginAdmin = (email, password) => {
-    const resultado = iniciarSesionAdmin(email, password)
+  const loginAdmin = async (email, password) => {
+    const resultado = await iniciarSesionAdmin(email, password)
     if (resultado.ok) setAdmin(resultado.admin)
     return resultado
   }

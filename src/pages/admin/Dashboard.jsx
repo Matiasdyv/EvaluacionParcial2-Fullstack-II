@@ -1,16 +1,27 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Card, Col, Row } from 'react-bootstrap'
+import { Alert, Card, Col, Row } from 'react-bootstrap'
 import { useAuth } from '../../context/auth'
 import { obtenerCitas, obtenerMedicos, obtenerMensajes, obtenerUsuarios } from '../../data/db'
+import { useDatos } from '../../hooks/useDatos'
 import { formatearPesos } from '../../utils/formato'
+
+const VACIO = { medicos: [], citas: [], mensajes: [], usuarios: [] }
+
+// Pide al servidor todo lo que muestra el panel, en paralelo.
+const cargarResumen = async () => {
+  const [medicos, citas, mensajes, usuarios] = await Promise.all([
+    obtenerMedicos(),
+    obtenerCitas(),
+    obtenerMensajes(),
+    obtenerUsuarios(),
+  ])
+  return { medicos, citas, mensajes, usuarios }
+}
 
 function Dashboard() {
   const { admin } = useAuth()
-  const [medicos] = useState(() => obtenerMedicos())
-  const [citas] = useState(() => obtenerCitas())
-  const [mensajes] = useState(() => obtenerMensajes())
-  const [usuarios] = useState(() => obtenerUsuarios())
+  const { datos, error } = useDatos(cargarResumen, VACIO)
+  const { medicos, citas, mensajes, usuarios } = datos
 
   const resumen = [
     { titulo: 'Médicos', valor: medicos.length },
@@ -29,6 +40,8 @@ function Dashboard() {
         </p>
         <Link to="/admin/informes" className="btn btn-primary">Ver reportes</Link>
       </div>
+
+      {error && <Alert variant="danger">{error}</Alert>}
 
       <Row className="mb-2">
         {resumen.map((r) => (

@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap'
-import { actualizarMensaje, obtenerMensajes } from '../../data/db'
+import { Alert, Badge, Button, Col, Form, Modal, Row, Table } from 'react-bootstrap'
+import { marcarMensajeRespondido, obtenerMensajes } from '../../data/db'
+import { useDatos } from '../../hooks/useDatos'
 
 const COLOR_ESTADO = { Pendiente: 'warning', Respondido: 'success' }
 
@@ -11,7 +12,8 @@ const masNuevosPrimero = (a, b) =>
   claveFecha(b.fecha).localeCompare(claveFecha(a.fecha)) || String(b.id).localeCompare(String(a.id))
 
 function Contactos() {
-  const [mensajes, setMensajes] = useState(() => obtenerMensajes())
+  const { datos: mensajes, cargando, error, recargar } = useDatos(obtenerMensajes, [])
+  const [errorAccion, setErrorAccion] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [estado, setEstado] = useState('')
   const [seleccionado, setSeleccionado] = useState(null)
@@ -22,9 +24,14 @@ function Contactos() {
     .filter((m) => `${m.paciente} ${m.medico} ${m.motivo}`.toLowerCase().includes(texto))
     .sort(masNuevosPrimero)
 
-  const marcarRespondido = (mensaje) => {
-    actualizarMensaje(mensaje.id, { estado: 'Respondido' })
-    setMensajes(obtenerMensajes())
+  const marcarRespondido = async (mensaje) => {
+    setErrorAccion('')
+    const resultado = await marcarMensajeRespondido(mensaje.id)
+    if (!resultado.ok) {
+      setErrorAccion(resultado.error)
+      return
+    }
+    await recargar()
     setSeleccionado({ ...mensaje, estado: 'Respondido' })
   }
 
@@ -35,6 +42,9 @@ function Contactos() {
         Gestiona las solicitudes de comunicación, consultas de recetas y mensajes entre
         pacientes y especialistas.
       </p>
+
+      {error && <Alert variant="danger">{error}</Alert>}
+      {errorAccion && <Alert variant="danger">{errorAccion}</Alert>}
 
       <Row className="mb-3">
         <Col md={8} className="mb-2">
@@ -96,7 +106,8 @@ function Contactos() {
         </tbody>
       </Table>
 
-      {visibles.length === 0 && <p className="text-muted">No se encontraron mensajes.</p>}
+      {cargando && <p className="text-muted">Cargando mensajes...</p>}
+      {!cargando && !error && visibles.length === 0 && <p className="text-muted">No se encontraron mensajes.</p>}
 
       <Modal show={seleccionado !== null} onHide={() => setSeleccionado(null)} animation={false} centered>
         {seleccionado && (

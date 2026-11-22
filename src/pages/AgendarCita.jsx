@@ -1,15 +1,41 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Alert, Button, Col, Form, Row } from 'react-bootstrap'
+import { useAuth } from '../context/auth'
 import { crearCita, obtenerMedicos } from '../data/db'
+import { useDatos } from '../hooks/useDatos'
 
+// Para agendar hay que haber iniciado sesión (el backend identifica al paciente por su token).
 function AgendarCita() {
+  const { usuario } = useAuth()
+
+  if (!usuario) {
+    return (
+      <section>
+        <h1>Agendar cita</h1>
+        <Alert variant="info">
+          Para agendar una cita debes{' '}
+          <Alert.Link as={Link} to="/login">iniciar sesión</Alert.Link> o{' '}
+          <Alert.Link as={Link} to="/registro">crear una cuenta</Alert.Link>.
+        </Alert>
+      </section>
+    )
+  }
+
+  return <FormularioCita />
+}
+
+function FormularioCita() {
   const { id } = useParams()
-  const [medicos] = useState(() => obtenerMedicos())
+  const { datos: medicos, error: errorMedicos } = useDatos(obtenerMedicos, [])
   const medicoInicial = medicos.find((m) => m.id === id)
 
-  const [especialidad, setEspecialidad] = useState(medicoInicial?.especialidad ?? '')
-  const [medicoId, setMedicoId] = useState(medicoInicial?.id ?? '')
+  // Si el usuario aún no eligió, se usa el médico que venía en la dirección (/agendar/:id).
+  const [especialidadElegida, setEspecialidad] = useState(null)
+  const [medicoElegidoId, setMedicoId] = useState(null)
+  const especialidad = especialidadElegida ?? medicoInicial?.especialidad ?? ''
+  const medicoId = medicoElegidoId ?? medicoInicial?.id ?? ''
+  const [enviando, setEnviando] = useState(false)
   const [fecha, setFecha] = useState('')
   const [hora, setHora] = useState('')
   const [observaciones, setObservaciones] = useState('')
@@ -40,7 +66,7 @@ function AgendarCita() {
     return nuevos
   }
 
-  const manejarEnvio = (e) => {
+  const manejarEnvio = async (e) => {
     e.preventDefault()
     setErrorReserva('')
 
@@ -48,14 +74,14 @@ function AgendarCita() {
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) return
 
-    const resultado = crearCita({
-      id: 'ST-' + Math.floor(100000 + Math.random() * 900000),
-      especialidad,
-      medico: medicoElegido.nombre,
+    setEnviando(true)
+    const resultado = await crearCita({
+      medicoId: medicoElegido.id,
       fecha,
       hora,
       observaciones: observaciones.trim() || 'Sin observaciones particulares.',
     })
+    setEnviando(false)
 
     if (!resultado.ok) {
       setErrorReserva(resultado.error)
@@ -100,6 +126,7 @@ function AgendarCita() {
       <h1>Agendar cita</h1>
       <p>Elige la especialidad, el médico y el horario que prefieras.</p>
 
+      {errorMedicos && <Alert variant="danger">{errorMedicos}</Alert>}
       {errorReserva && <Alert variant="danger">{errorReserva}</Alert>}
 
       <Form noValidate onSubmit={manejarEnvio}>
@@ -187,7 +214,7 @@ function AgendarCita() {
           />
         </Form.Group>
 
-        <Button type="submit" variant="primary" size="lg">
+        <Button type="submit" variant="primary" size="lg" disabled={enviando}>
           Confirmar y agendar cita
         </Button>
       </Form>
