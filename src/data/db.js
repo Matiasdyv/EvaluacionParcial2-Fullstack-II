@@ -11,6 +11,7 @@ import {
   leerSesion,
   post,
   put,
+  del,
 } from './api'
 
 export const ESTADOS_CITA = [
@@ -33,6 +34,7 @@ const aMedico = (m) => ({
   id: String(m.id),
   nombre: m.nombre,
   especialidad: m.especialidad.nombre,
+  especialidadId: String(m.especialidad.id),
   horaInicio: m.horaInicio,
   horaFin: m.horaFin,
   duracion: m.duracionMinutos,
@@ -147,3 +149,45 @@ export const iniciarSesion = (rut, password) =>
 export const cerrarSesion = () => borrarSesion(SESION_PACIENTE)
 
 export const obtenerUsuarioActual = () => leerSesion(SESION_PACIENTE)?.usuario ?? null
+
+
+// ---------- Especialidades (CRUD del administrador) ----------
+
+const aEspecialidad = (e) => ({ id: String(e.id), nombre: e.nombre })
+
+export const obtenerEspecialidades = async () => (await get('/areas')).map(aEspecialidad)
+
+export const crearEspecialidad = ({ nombre }) =>
+  conResultado(async () => ({ especialidad: aEspecialidad(await post('/areas', { nombre }, SESION_ADMIN)) }))
+
+export const editarEspecialidad = (id, { nombre }) =>
+  conResultado(async () => ({ especialidad: aEspecialidad(await put(`/areas/${id}`, { nombre }, SESION_ADMIN)) }))
+
+export const eliminarEspecialidad = (id) =>
+  conResultado(async () => {
+    await del(`/areas/${id}`, SESION_ADMIN)
+    return {}
+  })
+
+// ---------- Médicos (CRUD del administrador) ----------
+
+const cuerpoMedico = ({ nombre, especialidadId, precio, horaInicio, horaFin, duracion }) => ({
+  nombre,
+  especialidadId: Number(especialidadId),
+  valorConsulta: Number(precio),
+  horaInicio,
+  horaFin,
+  duracionMinutos: Number(duracion),
+})
+
+export const crearMedico = (m) =>
+  conResultado(async () => ({ medico: aMedico(await post('/profesionales', cuerpoMedico(m), SESION_ADMIN)) }))
+
+export const editarMedico = (id, m) =>
+  conResultado(async () => ({ medico: aMedico(await put(`/profesionales/${id}`, cuerpoMedico(m), SESION_ADMIN)) }))
+
+export const eliminarMedico = (id) =>
+  conResultado(async () => {
+    await del(`/profesionales/${id}`, SESION_ADMIN)
+    return {}
+  })

@@ -34,3 +34,11 @@ export function validarPrecio(texto) {
   }
   return ''
 }
+
+// Valida el nombre de una especialidad. Devuelve un mensaje o ''.
+export function validarNombreEspecialidad(texto) {
+  const nombre = String(texto).trim()
+  if (nombre === '') return 'El nombre es obligatorio.'
+  if (nombre.length > 80) return 'Máximo 80 caracteres permitidos.'
+  return ''
+}

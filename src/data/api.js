@@ -71,6 +71,7 @@ async function peticion(metodo, ruta, { cuerpo, sesion } = {}) {
 export const get = (ruta, sesion) => peticion('GET', ruta, { sesion })
 export const post = (ruta, cuerpo, sesion) => peticion('POST', ruta, { cuerpo, sesion })
 export const put = (ruta, cuerpo, sesion) => peticion('PUT', ruta, { cuerpo, sesion })
+export const del = (ruta, sesion) => peticion('DELETE', ruta, { sesion })
 
 // Convierte una llamada en { ok: true, ...datos } o { ok: false, error, estado }, sin lanzar excepciones de la API.
 export async function conResultado(accion) {
