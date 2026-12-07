@@ -42,3 +42,34 @@ export function validarNombreEspecialidad(texto) {
   if (nombre.length > 80) return 'Máximo 80 caracteres permitidos.'
   return ''
 }
+
+export const DURACION_MINIMA = 5
+export const DURACION_MAXIMA = 120
+
+// Valida el formulario de un médico. Devuelve un mensaje por cada campo con problemas.
+export function validarMedico({ nombre, especialidadId, precio, horaInicio, horaFin, duracion }) {
+  const errores = {}
+
+  const n = String(nombre).trim()
+  if (n === '') errores.nombre = 'El nombre es obligatorio.'
+  else if (n.length > 100) errores.nombre = 'Máximo 100 caracteres permitidos.'
+
+  if (!especialidadId) errores.especialidadId = 'Selecciona una especialidad.'
+
+  const errorPrecio = validarPrecio(precio)
+  if (errorPrecio) errores.precio = errorPrecio
+
+  if (!horaInicio) errores.horaInicio = 'La hora de inicio es obligatoria.'
+  if (!horaFin) errores.horaFin = 'La hora de término es obligatoria.'
+  if (horaInicio && horaFin && horaInicio >= horaFin) {
+    errores.horaFin = 'La hora de término debe ser posterior a la de inicio.'
+  }
+
+  const d = String(duracion).trim()
+  if (d === '') errores.duracion = 'La duración es obligatoria.'
+  else if (!Number.isInteger(Number(d)) || Number(d) < DURACION_MINIMA || Number(d) > DURACION_MAXIMA) {
+    errores.duracion = `La duración debe ser un número entero entre ${DURACION_MINIMA} y ${DURACION_MAXIMA} minutos.`
+  }
+
+  return errores
+}

@@ -16,6 +16,7 @@ import Contactos from './pages/admin/Contactos'
 import Costos from './pages/admin/Costos'
 import Informes from './pages/admin/Informes'
 import Especialidades from './pages/admin/Especialidades'
+import Medicos from './pages/admin/Medicos'
 
 function App() {
   return (
@@ -38,6 +39,7 @@ function App() {
             <Route path="costos" element={<Costos />} />
             <Route path="informes" element={<Informes />} />
             <Route path="especialidades" element={<Especialidades />} />
+            <Route path="medicos" element={<Medicos />} />
           </Route>
         </Routes>
       </main>
