@@ -65,58 +65,58 @@ const aMensaje = (m) => ({
 
 // ---------- Médicos ----------
 
-export const obtenerMedicos = async () => (await get('/medicos')).map(aMedico)
+export const obtenerMedicos = async () => (await get('/profesionales')).map(aMedico)
 
 export const actualizarMedico = (id, { precio }) =>
   conResultado(async () => ({
-    medico: aMedico(await put(`/medicos/${id}/valor-consulta`, { valorConsulta: precio }, SESION_ADMIN)),
+    medico: aMedico(await put(`/profesionales/${id}/valor-consulta`, { valorConsulta: precio }, SESION_ADMIN)),
   }))
 
 // ---------- Citas ----------
 
 /** Todas las citas del centro (solo administrador). */
-export const obtenerCitas = async () => (await get('/citas', SESION_ADMIN)).map(aCita)
+export const obtenerCitas = async () => (await get('/reservas', SESION_ADMIN)).map(aCita)
 
 /** Las citas del paciente que inició sesión. */
-export const obtenerMisCitas = async () => (await get('/citas/mias', SESION_PACIENTE)).map(aCita)
+export const obtenerMisCitas = async () => (await get('/reservas/mias', SESION_PACIENTE)).map(aCita)
 
 export const crearCita = ({ medicoId, fecha, hora, observaciones }) =>
   conResultado(async () => ({
-    cita: aCita(await post('/citas', { medicoId: Number(medicoId), fecha, hora, observaciones }, SESION_PACIENTE)),
+    cita: aCita(await post('/reservas', { medicoId: Number(medicoId), fecha, hora, observaciones }, SESION_PACIENTE)),
   }))
 
 export const confirmarCita = (id) =>
-  conResultado(async () => ({ cita: aCita(await put(`/citas/${numeroCita(id)}/confirmar`, undefined, SESION_PACIENTE)) }))
+  conResultado(async () => ({ cita: aCita(await put(`/reservas/${numeroCita(id)}/confirmar`, undefined, SESION_PACIENTE)) }))
 
 export const cancelarCita = (id) =>
-  conResultado(async () => ({ cita: aCita(await put(`/citas/${numeroCita(id)}/cancelar`, undefined, SESION_PACIENTE)) }))
+  conResultado(async () => ({ cita: aCita(await put(`/reservas/${numeroCita(id)}/cancelar`, undefined, SESION_PACIENTE)) }))
 
 // ---------- Mensajes de contacto ----------
 
 /** Mensajes recibidos (solo administrador). */
-export const obtenerMensajes = async () => (await get('/mensajes-contacto', SESION_ADMIN)).map(aMensaje)
+export const obtenerMensajes = async () => (await get('/consultas', SESION_ADMIN)).map(aMensaje)
 
 export const crearMensaje = ({ paciente, email, telefono, asunto, motivo }) =>
   conResultado(async () => ({
     mensaje: aMensaje(
-      await post('/mensajes-contacto', { nombre: paciente, email, telefono, motivo: asunto, mensaje: motivo })
+      await post('/consultas', { nombre: paciente, email, telefono, motivo: asunto, mensaje: motivo })
     ),
   }))
 
 export const marcarMensajeRespondido = (id) =>
   conResultado(async () => ({
-    mensaje: aMensaje(await put(`/mensajes-contacto/${id}/responder`, undefined, SESION_ADMIN)),
+    mensaje: aMensaje(await put(`/consultas/${id}/responder`, undefined, SESION_ADMIN)),
   }))
 
 // ---------- Usuarios y sesión del paciente ----------
 
 /** Pacientes registrados (solo administrador). */
 export const obtenerUsuarios = async () =>
-  (await get('/usuarios', SESION_ADMIN)).filter((u) => u.rol === 'PACIENTE')
+  (await get('/pacientes', SESION_ADMIN)).filter((u) => u.rol === 'PACIENTE')
 
 export const registrarUsuario = (u) =>
   conResultado(async () => {
-    const r = await post('/auth/registro', {
+    const r = await post('/acceso/registro', {
       rut: u.rut,
       nombre: u.nombre,
       apellidoPaterno: u.apellidoPaterno,
@@ -137,7 +137,7 @@ export const registrarUsuario = (u) =>
 
 export const iniciarSesion = (rut, password) =>
   conResultado(async () => {
-    const r = await post('/auth/login', { identificador: rut, password })
+    const r = await post('/acceso/login', { identificador: rut, password })
     if (r.rol !== 'PACIENTE') throw new ErrorApi('RUT o contraseña incorrectos.', 401)
     const usuario = { id: r.id, rut: r.rut, nombre: r.nombre, email: r.email }
     guardarSesion(SESION_PACIENTE, { token: r.token, usuario })

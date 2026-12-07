@@ -4,7 +4,7 @@ import { ErrorApi, SESION_ADMIN, borrarSesion, conResultado, guardarSesion, leer
 
 export const iniciarSesionAdmin = async (email, password) => {
   const resultado = await conResultado(async () => {
-    const r = await post('/auth/login', { identificador: email.trim(), password })
+    const r = await post('/acceso/login', { identificador: email.trim(), password })
     if (r.rol !== 'ADMIN') throw new ErrorApi('Correo o contraseña incorrectos.', 401)
     const admin = { id: r.id, nombre: r.nombre, email: r.email }
     guardarSesion(SESION_ADMIN, { token: r.token, usuario: admin })
