@@ -50,6 +50,8 @@ const aCita = (c) => ({
   hora: soloHora(c.hora),
   observaciones: c.observaciones,
   estado: capitalizar(c.estado),
+  valor: c.valorConsulta,
+  pago: c.estadoPago ?? null, // 'PAGADO', 'DEVUELTO' o null
 })
 
 const aMensaje = (m) => ({
@@ -236,3 +238,37 @@ export const darDeBajaUsuario = (id) =>
     await del(`/pacientes/${id}`, SESION_ADMIN)
     return {}
   })
+
+
+// ---------- Pagos, boleta y devolución ----------
+
+const aBoleta = (p) => ({
+  numero: p.numeroBoleta,
+  monto: p.monto,
+  metodo: p.metodo,
+  estado: p.estado,
+  fechaPago: p.fechaPago,
+  montoDevuelto: p.montoDevuelto,
+  fechaDevolucion: p.fechaDevolucion,
+})
+
+export const METODOS_PAGO = [
+  { valor: 'TARJETA', etiqueta: 'Tarjeta' },
+  { valor: 'EFECTIVO', etiqueta: 'Efectivo' },
+  { valor: 'TRANSFERENCIA', etiqueta: 'Transferencia' },
+]
+
+export const pagarCita = (id, metodo) =>
+  conResultado(async () => ({
+    boleta: aBoleta(await post(`/reservas/${numeroCita(id)}/pago`, { metodo }, SESION_PACIENTE)),
+  }))
+
+export const obtenerBoleta = (id) =>
+  conResultado(async () => ({
+    boleta: aBoleta(await get(`/reservas/${numeroCita(id)}/boleta`, SESION_PACIENTE)),
+  }))
+
+export const devolverCita = (id) =>
+  conResultado(async () => ({
+    boleta: aBoleta(await post(`/reservas/${numeroCita(id)}/devolucion`, undefined, SESION_PACIENTE)),
+  }))
