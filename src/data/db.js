@@ -191,3 +191,48 @@ export const eliminarMedico = (id) =>
     await del(`/profesionales/${id}`, SESION_ADMIN)
     return {}
   })
+
+  
+// ---------- Usuarios del sistema (CRUD del administrador) ----------
+
+const aUsuario = (u) => ({
+  id: String(u.id),
+  rut: u.rut,
+  nombre: u.nombre,
+  apellidoPaterno: u.apellidoPaterno ?? '',
+  apellidoMaterno: u.apellidoMaterno ?? '',
+  email: u.email,
+  telefono: u.telefono ?? '',
+  fechaNacimiento: u.fechaNacimiento ?? '',
+  rol: u.rol,
+  activo: u.activo,
+})
+
+const vacioANulo = (texto) => (String(texto ?? '').trim() === '' ? null : String(texto).trim())
+
+const cuerpoUsuario = (u) => ({
+  rut: u.rut.trim().replace(/\./g, '').toUpperCase(),
+  nombre: u.nombre.trim(),
+  apellidoPaterno: vacioANulo(u.apellidoPaterno),
+  apellidoMaterno: vacioANulo(u.apellidoMaterno),
+  email: u.email.trim(),
+  telefono: vacioANulo(u.telefono),
+  fechaNacimiento: vacioANulo(u.fechaNacimiento),
+  rol: u.rol,
+  password: vacioANulo(u.password),
+})
+
+/** Todos los usuarios del sistema, administradores y pacientes (solo administrador). */
+export const obtenerUsuariosSistema = async () => (await get('/pacientes', SESION_ADMIN)).map(aUsuario)
+
+export const crearUsuarioSistema = (u) =>
+  conResultado(async () => ({ usuario: aUsuario(await post('/pacientes', cuerpoUsuario(u), SESION_ADMIN)) }))
+
+export const editarUsuarioSistema = (id, u) =>
+  conResultado(async () => ({ usuario: aUsuario(await put(`/pacientes/${id}`, cuerpoUsuario(u), SESION_ADMIN)) }))
+
+export const darDeBajaUsuario = (id) =>
+  conResultado(async () => {
+    await del(`/pacientes/${id}`, SESION_ADMIN)
+    return {}
+  })

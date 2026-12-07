@@ -25,6 +25,7 @@ function RutaAdmin() {
           <Nav.Link as={NavLink} to="/admin/costos">Costos</Nav.Link>
           <Nav.Link as={NavLink} to="/admin/especialidades">Especialidades</Nav.Link>
           <Nav.Link as={NavLink} to="/admin/medicos">Médicos</Nav.Link>
+          <Nav.Link as={NavLink} to="/admin/usuarios">Usuarios</Nav.Link>
         </Nav>
         <div className="d-flex align-items-center gap-2">
           <span className="text-muted">{admin.email}</span>

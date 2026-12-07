@@ -1,3 +1,5 @@
+import { esEmailValido, esRutValido, esTelefonoValido } from './validaciones'
+
 // Validaciones del área de administración (sin React, fáciles de probar).
 
 export const esCorreoAdminValido = (correo) =>
@@ -69,6 +71,47 @@ export function validarMedico({ nombre, especialidadId, precio, horaInicio, hora
   if (d === '') errores.duracion = 'La duración es obligatoria.'
   else if (!Number.isInteger(Number(d)) || Number(d) < DURACION_MINIMA || Number(d) > DURACION_MAXIMA) {
     errores.duracion = `La duración debe ser un número entero entre ${DURACION_MINIMA} y ${DURACION_MAXIMA} minutos.`
+  }
+
+  return errores
+}
+
+export const ROLES = ['ADMIN', 'PACIENTE']
+
+// Valida el formulario de un usuario creado por el administrador.
+// "esNuevo" indica que la contraseña es obligatoria; al editar, vacía significa "no cambiarla".
+export function validarUsuarioAdmin(
+  { rut, nombre, email, telefono, fechaNacimiento, rol, password },
+  esNuevo,
+  hoy = new Date().toISOString().slice(0, 10)
+) {
+  const errores = {}
+
+  if (String(rut).trim() === '') errores.rut = 'El RUT es obligatorio.'
+  else if (!esRutValido(rut)) errores.rut = 'RUT inválido (ej: 12345678-5).'
+
+  const n = String(nombre).trim()
+  if (n === '') errores.nombre = 'El nombre es obligatorio.'
+  else if (n.length > 100) errores.nombre = 'Máximo 100 caracteres permitidos.'
+
+  const e = String(email).trim()
+  if (e === '') errores.email = 'El correo es obligatorio.'
+  else if (e.length > 100) errores.email = 'Máximo 100 caracteres permitidos.'
+  else if (!esEmailValido(e)) errores.email = 'Correo inválido.'
+
+  if (String(telefono).trim() !== '' && !esTelefonoValido(String(telefono))) {
+    errores.telefono = 'Teléfono inválido (ej: 912345678).'
+  }
+
+  if (fechaNacimiento && fechaNacimiento >= hoy) {
+    errores.fechaNacimiento = 'La fecha de nacimiento debe ser pasada.'
+  }
+
+  if (!ROLES.includes(rol)) errores.rol = 'Selecciona un rol.'
+
+  if (esNuevo && password === '') errores.password = 'La contraseña es obligatoria.'
+  else if (password !== '' && (password.length < 6 || password.length > 60)) {
+    errores.password = 'La contraseña debe tener entre 6 y 60 caracteres.'
   }
 
   return errores

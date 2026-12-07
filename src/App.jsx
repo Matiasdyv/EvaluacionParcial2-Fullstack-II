@@ -17,6 +17,7 @@ import Costos from './pages/admin/Costos'
 import Informes from './pages/admin/Informes'
 import Especialidades from './pages/admin/Especialidades'
 import Medicos from './pages/admin/Medicos'
+import Usuarios from './pages/admin/Usuarios'
 
 function App() {
   return (
@@ -40,6 +41,7 @@ function App() {
             <Route path="informes" element={<Informes />} />
             <Route path="especialidades" element={<Especialidades />} />
             <Route path="medicos" element={<Medicos />} />
+            <Route path="usuarios" element={<Usuarios />} />
           </Route>
         </Routes>
       </main>
