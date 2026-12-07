@@ -1,35 +1,42 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { cerrarSesionAdmin, iniciarSesionAdmin, obtenerAdminActual } from './admin'
+import { iniciarSesion, registrarUsuario } from './db'
 
 describe('sesión del administrador', () => {
-  beforeEach(() => localStorage.clear())
-
   it('sin iniciar sesión no hay administrador actual', () => {
     expect(obtenerAdminActual()).toBeNull()
   })
 
-  it('con correo y contraseña correctos inicia sesión y no entrega la contraseña', () => {
-    const resultado = iniciarSesionAdmin('admin@duoc.cl', 'admin123')
-    expect(resultado.ok).toBe(true)
-    expect(resultado.admin).toEqual({ id: 'ADM001', nombre: 'Administrador', email: 'admin@duoc.cl' })
-    expect(obtenerAdminActual()).toEqual(resultado.admin)
+  it('con correo y contraseña correctos inicia sesión y no entrega la contraseña', async () => {
+    const r = await iniciarSesionAdmin('admin@duoc.cl', 'admin123')
+    expect(r.ok).toBe(true)
+    expect(r.admin).toEqual({ id: 1, nombre: 'Administrador', email: 'admin@duoc.cl' })
+    expect(obtenerAdminActual()).toEqual(r.admin)
   })
 
-  it('el correo no distingue mayúsculas ni espacios al borde', () => {
-    expect(iniciarSesionAdmin('  ADMIN@duoc.cl ', 'admin123').ok).toBe(true)
+  it('el correo no distingue mayúsculas ni espacios al borde', async () => {
+    expect((await iniciarSesionAdmin('  ADMIN@duoc.cl ', 'admin123')).ok).toBe(true)
   })
 
-  it('con datos incorrectos rechaza el ingreso y no crea sesión', () => {
-    expect(iniciarSesionAdmin('admin@duoc.cl', 'otra')).toEqual({
+  it('con datos incorrectos rechaza el ingreso y no crea sesión', async () => {
+    expect(await iniciarSesionAdmin('admin@duoc.cl', 'otra')).toEqual({
       ok: false,
       error: 'Correo o contraseña incorrectos.',
     })
-    expect(iniciarSesionAdmin('otro@duoc.cl', 'admin123').ok).toBe(false)
+    expect((await iniciarSesionAdmin('otro@duoc.cl', 'admin123')).ok).toBe(false)
     expect(obtenerAdminActual()).toBeNull()
   })
 
-  it('cerrar sesión elimina al administrador actual', () => {
-    iniciarSesionAdmin('admin@duoc.cl', 'admin123')
+  it('un paciente no puede entrar como administrador', async () => {
+    await registrarUsuario({ nombre: 'Ana', rut: '12345678-5', email: 'ana@correo.cl', password: 'clave123' })
+    await iniciarSesion('12345678-5', 'clave123')
+    const r = await iniciarSesionAdmin('ana@correo.cl', 'clave123')
+    expect(r.ok).toBe(false)
+    expect(obtenerAdminActual()).toBeNull()
+  })
+
+  it('cerrar sesión elimina al administrador actual', async () => {
+    await iniciarSesionAdmin('admin@duoc.cl', 'admin123')
     cerrarSesionAdmin()
     expect(obtenerAdminActual()).toBeNull()
   })
