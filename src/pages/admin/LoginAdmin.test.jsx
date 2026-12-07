@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../../App'
-import { iniciarSesionAdmin, obtenerAdminActual } from '../../data/admin'
+import { obtenerAdminActual } from '../../data/admin'
+import { entrarComoAdmin } from '../../test/sesion'
 
 const abrir = (ruta = '/admin/login') =>
   render(
@@ -15,8 +16,6 @@ const abrir = (ruta = '/admin/login') =>
 const ingresar = (user) => user.click(screen.getByRole('button', { name: 'Ingresar' }))
 
 describe('LoginAdmin', () => {
-  beforeEach(() => localStorage.clear())
-
   it('muestra el formulario de acceso del administrador', () => {
     abrir()
     expect(screen.getByRole('heading', { name: 'Panel administrador' })).toBeInTheDocument()
@@ -58,7 +57,7 @@ describe('LoginAdmin', () => {
     await user.type(screen.getByLabelText('Correo'), 'otro@duoc.cl')
     await user.type(screen.getByLabelText('Contraseña'), 'clave123')
     await ingresar(user)
-    expect(screen.getByText('Correo o contraseña incorrectos.')).toBeInTheDocument()
+    expect(await screen.findByText('Correo o contraseña incorrectos.')).toBeInTheDocument()
     expect(obtenerAdminActual()).toBeNull()
   })
 
@@ -68,13 +67,13 @@ describe('LoginAdmin', () => {
     await user.type(screen.getByLabelText('Correo'), 'admin@duoc.cl')
     await user.type(screen.getByLabelText('Contraseña'), 'admin123')
     await ingresar(user)
-    expect(screen.getByRole('heading', { name: '¡Hola, Administrador!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '¡Hola, Administrador!' })).toBeInTheDocument()
     expect(obtenerAdminActual()).not.toBeNull()
   })
 
-  it('si ya hay sesión de administrador, /admin/login lleva directo al panel', () => {
-    iniciarSesionAdmin('admin@duoc.cl', 'admin123')
+  it('si ya hay sesión de administrador, /admin/login lleva directo al panel', async () => {
+    await entrarComoAdmin()
     abrir()
-    expect(screen.getByRole('heading', { name: '¡Hola, Administrador!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '¡Hola, Administrador!' })).toBeInTheDocument()
   })
 })
